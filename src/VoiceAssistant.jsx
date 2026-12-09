@@ -95,7 +95,8 @@ export default function VoiceAssistant({ tasks, onCreateTask, onUpdateTask, onDe
  const callGemini=async(contents)=>{
   const accessToken=await getAccessToken?.();
   if(!accessToken)throw new Error('Your sign-in session has expired. Sign in again to use Mothaker.');
-  const response=await fetch('/api/gemini/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${accessToken}`},body:JSON.stringify({contents,systemInstruction:systemInstruction(),tools:geminiTools})});
+  const apiBaseUrl=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'');
+  const response=await fetch(`${apiBaseUrl}/api/gemini/chat`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${accessToken}`},body:JSON.stringify({contents,systemInstruction:systemInstruction(),tools:geminiTools})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok){const detail=data.hint?`\n${data.hint}`:'';const code=data.status?` (HTTP ${data.status})`:'';throw new Error(`${data.error||'Gemini could not complete the request.'}${code}${detail}`);}
   return data;

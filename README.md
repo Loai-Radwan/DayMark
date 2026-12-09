@@ -68,8 +68,62 @@ Open the Vite URL, sign in, and open the floating sparkle button. Use text chat 
 | `SUPABASE_URL` | Backend | Supabase URL used to validate user access tokens |
 | `SUPABASE_ANON_KEY` | Backend | Supabase anon key used for token validation |
 
-## Production deployment
-Deploy the Vite build and Express API behind the same HTTPS origin, or configure a trusted reverse proxy so `/api/*` is routed to Express. Set `GEMINI_API_KEY`, `GEMINI_MODEL`, `SUPABASE_URL` and `SUPABASE_ANON_KEY` on the server. Never expose the Gemini key in React or commit `.env` / `.env.local` to GitHub. The AI endpoint verifies the Supabase access token and applies rate limiting; production deployments should additionally set per-account usage quotas and monitoring.
+## Production deployment: GitHub Pages + Render
+
+The frontend is a Vite static site hosted on GitHub Pages. The Express API runs as a separate Render Web Service.
+
+### 1. Deploy the backend to Render
+
+Create a **Web Service** from this repository. Use:
+
+- Root Directory: leave blank if `package.json` and `server/` are in the repository root.
+- Build Command: `npm install`
+- Start Command: `npm start`
+
+Add these Environment Variables in Render (do not commit their values):
+
+- `GEMINI_API_KEY` — your Google AI Studio key
+- `GEMINI_MODEL` — for example `gemini-3.5-flash-lite`
+- `SUPABASE_URL` — your Supabase project URL
+- `SUPABASE_ANON_KEY` — your Supabase anon/public key, used by the API to verify sessions
+- `FRONTEND_ORIGIN` — `https://YOUR-GITHUB-USERNAME.github.io` (origin only; no repository path)
+
+After deployment, test `https://YOUR-RENDER-SERVICE.onrender.com/api/health`. It should return JSON with `ok: true`.
+
+### 2. Configure the frontend for GitHub Pages
+
+In the repository root, create a `.env.production` file (keep it local; do not commit secrets) with:
+
+```env
+VITE_BASE_PATH=/YOUR-REPOSITORY-NAME/
+VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com
+VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+```
+
+For a repository named `YOUR-GITHUB-USERNAME.github.io`, set `VITE_BASE_PATH=/` instead. The Supabase anon key is intended for browser use with Row Level Security enabled. Never put the Gemini key or Supabase service-role key in a `VITE_` variable.
+
+Install dependencies and deploy:
+
+```bash
+npm install
+npm run deploy
+```
+
+The `deploy` script builds the site and publishes the `dist` folder to the `gh-pages` branch. In GitHub, open **Settings → Pages** and select **Deploy from a branch**, then choose `gh-pages` and `/(root)`.
+
+### 3. Configure Supabase authentication
+
+In Supabase **Authentication → URL Configuration**, set the Site URL to your GitHub Pages URL, for example `https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPOSITORY-NAME/`, and add that same URL to the allowed redirect URLs.
+
+### 4. Verify the connection
+
+- Open the GitHub Pages site and sign in.
+- Test task loading and cloud sync.
+- Open Mothaker and test a text request, then voice interaction.
+- If the browser reports a CORS error, check that Render's `FRONTEND_ORIGIN` exactly matches the site's origin: `https://USERNAME.github.io` (without `/REPOSITORY`).
+
+The Vite development server proxies `/api` to `http://localhost:3001`. In production, `VITE_API_URL` directs the browser to the Render service. Render may spin down an idle free service, so its first request after inactivity can take longer.
 
 ## Important implementation boundaries
 - Gemini text requests are made through the authenticated backend; the API key is never sent to the browser.
