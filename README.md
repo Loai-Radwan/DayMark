@@ -86,4 +86,3 @@ Deploy the Vite build and Express API behind the same HTTPS origin, or configure
 ```bash
 npm run build
 ```
-# DayMark
