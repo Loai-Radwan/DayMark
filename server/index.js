@@ -11,26 +11,28 @@ const app = express();
 app.disable('x-powered-by');
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
 
-// GitHub Pages and local development origins. Set FRONTEND_ORIGIN on Render
-// to your GitHub Pages origin (origin only; do not include the repository path).
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
+// Always allow the production GitHub Pages origin and local Vite development.
+// FRONTEND_ORIGIN can add more comma-separated origins in Render; it does not
+// replace these defaults. Origins must not include a path such as /DayMark/.
+const defaultOrigins = [
+  'https://loai-radwan.github.io',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173'
+];
+const configuredOrigins = (process.env.FRONTEND_ORIGIN || '')
   .split(',').map(origin => origin.trim()).filter(Boolean);
+const allowedOrigins = new Set([...defaultOrigins, ...configuredOrigins]);
+console.log('Daymark CORS allowed origins:', [...allowedOrigins]);
 app.use(cors({
-origin(origin, callback) {
-  console.log('Incoming CORS origin:', origin);
-
-  if (!origin || allowedOrigins.includes(origin)) {
-    console.log('CORS origin allowed');
-    return callback(null, true);
-  }
-
-  console.log('CORS origin rejected');
-  return callback(new Error('Origin is not allowed by Daymark API CORS policy.'));
-},
+  origin(origin, callback) {
+    console.log('Daymark CORS request origin:', origin || '(no origin)');
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    console.warn('Daymark CORS rejected origin:', origin);
+    return callback(new Error('Origin is not allowed by Daymark API CORS policy.'));
+  },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-console.log('CORS allowed origins:', allowedOrigins);
 app.use(express.json({ limit: '96kb' }));
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 
