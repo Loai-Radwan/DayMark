@@ -16,13 +16,21 @@ app.use(helmet({ crossOriginEmbedderPolicy: false }));
 const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
   .split(',').map(origin => origin.trim()).filter(Boolean);
 app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error('Origin is not allowed by Daymark API CORS policy.'));
-  },
+origin(origin, callback) {
+  console.log('Incoming CORS origin:', origin);
+
+  if (!origin || allowedOrigins.includes(origin)) {
+    console.log('CORS origin allowed');
+    return callback(null, true);
+  }
+
+  console.log('CORS origin rejected');
+  return callback(new Error('Origin is not allowed by Daymark API CORS policy.'));
+},
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
+console.log('CORS allowed origins:', allowedOrigins);
 app.use(express.json({ limit: '96kb' }));
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 
